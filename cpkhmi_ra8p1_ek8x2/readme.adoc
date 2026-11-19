@@ -16,10 +16,13 @@ image::cpkhmi_ra8p1_ek8x2.png[]
 
 
 
+以下例程使用的硬件配置和系统设置与本开发套件基本一致，可将将这些例程简单修改后在本开发套件上运行：
+
+. link:../cpk_ra8p1/camera_dual_ov5640_hdmi_display_cpk_ra8p1_ep/[RA8P1双OV5640同时在HDMI上输出] - link:../cpk_ra8p1/_ep_archive/camera_dual_ov5640_hdmi_display_cpk_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
+
 以下例程使用的硬件配置和系统设置与本开发套件类似，可将将这些例程移植到本开发套件上运行：
 
-* 暂无
-
-Ver. 20261009
+. 暂无
+Ver. 20261119
 
 

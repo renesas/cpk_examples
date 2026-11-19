@@ -33,6 +33,7 @@ image::cpk_ra8p1.png[]
 . link:../cpk_ra8p1/rtl8211f_ether_ping_cpk_ra8p1_ep/[RA8P1使用以太网 PHY RTL8211F 接入网络] - link:../cpk_ra8p1/_ep_archive/rtl8211f_ether_ping_cpk_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
 . link:../cpk_ra8p1/st7796u_lcd_mipi_cpk_ra8p1_ep/[RA8P1驱动MIPI接口的ST7796U TFT LCD 222 x 480] - link:../cpk_ra8p1/_ep_archive/st7796u_lcd_mipi_cpk_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
 . link:../cpk_ra8p1/st7796u_lcd_spi_cpk_ra8p1_ep/[RA8P1驱动SPI接口的TFT LCD] - link:../cpk_ra8p1/_ep_archive/st7796u_lcd_spi_cpk_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
+. link:../cpk_ra8p1/camera_dual_ov5640_hdmi_display_cpk_ra8p1_ep/[RA8P1双OV5640同时在HDMI上输出] - link:../cpk_ra8p1/_ep_archive/camera_dual_ov5640_hdmi_display_cpk_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
 
 
 以下例程使用的硬件配置和系统设置与本开发套件基本一致，可将将这些例程简单修改后在本开发套件上运行：
