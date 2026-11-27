@@ -27,6 +27,8 @@ image::cpkhmi_ra8p1.png[width=480]
 . link:../cpkhmi_ra8p1/fusb303b_cpkhmi_ra8p1_ep/[RA8P1使用 FUSB303B 识别和控制 USB Type-C的Source 和 Sink 角色] - link:../cpkhmi_ra8p1/_ep_archive/fusb303b_cpkhmi_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
 . link:../cpkhmi_ra8p1/sdram_cpkhmi_ra8p1_ep/[RA8P1驱动32位SDRAM] - link:../cpkhmi_ra8p1/_ep_archive/sdram_cpkhmi_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
 . link:../cpkhmi_ra8p1/qspi_flash_cpkhmi_ra8p1_ep/[RA8P1驱动QSPI Flash] - link:../cpkhmi_ra8p1/_ep_archive/qspi_flash_cpkhmi_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
+. link:../cpkhmi_ra8p1/lvgl_benchmark_mipidsi_1024x600_cpkhmi_ra8p1_ep/[RA8P1 32位 SDRAM MIPI-DSI LVGL性能测试] - link:../cpkhmi_ra8p1/_ep_archive/lvgl_benchmark_mipidsi_1024x600_cpkhmi_ra8p1_ep_rafsp6.4.0.zip[下载ZIP包]
+
 
 以下样例程序只与MCU本身相关，或开发板硬件配置一致，修改设置后即可在此核心板上运行：
 
@@ -59,4 +61,4 @@ image::cpkhmi_ra8p1.png[width=480]
 
 * 无
 
-Ver. 20260910
+Ver. 20261128

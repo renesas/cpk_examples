@@ -1,0 +1,69 @@
+:imagesdir: images
+
+== 运行
+
+在 e^2^ studio 中导入工程，生成并编译，或直接烧录本文件夹下的 lcd_hdmi_performance_cpkhmi_re8p1_ep.hex。用 HDMI 线缆连接底板的 HDMI 接口和通用显示器的 HDMI 接口。打开一个串口终端，波特率 2000000，数据位 8bit，停止位 1bit，无奇偶校验。
+
+烧录后屏幕会先显示彩条，随后会按照硬件刷新率进行全屏数据刷新的测试，注意在刷新率测试时屏幕会快速闪烁，测试结果将在串口终端中进行输出。
+
+HDMI输出的硬件刷新率在54Hz左右，测试会向缓冲区每秒写入54帧数据，以测试该硬件配置是否可以支撑全速全屏写入（压力测试，Worst-Case Scenario）。结果可以通过输出的underflow计数值来判断。RA8P1支持2个显示层，每一层都有对应的underflow计数，本测试仅使用 Layer1 显示层。
+
+CAUTION: 使用32位SDRAM作为帧缓存，54Hz硬件刷新率，ARGB8888色深条件下，压力测试时无underflow的最大显示分辨率为1024x720
+
+
+image::IMG_20261030_104943.jpg[role="thumb"]
+image::Snipaste_2026-10-30_11-29-32.png[role="thumb"]
+
+全屏写入测试完成后，会进行数据读写测试，即LCD进行硬件刷新时，CPU对SDRAM区域（非显示缓存区域）进行读写，模拟实际的GUI和用
+户程序的运行。读写数据的颗粒度为1K字节，可以看出LCD 控制器在刷新一帧的过程中，不同时间对SDRAM读写速度的影响。
+
+image::Snipaste_2026-10-30_11-31-39.png[role="thumb"]
+image::Snipaste_2026-10-30_11-31-08.png[role="thumb"]
+
+
+== 驱动代码
+
+=== FSP 配置
+
+configuration.xml 中与屏幕有关的 stack 如下：
+
+[.text-center]
+--
+image::Snipaste_2026-10-16_13-38-54.png[role="thumb"]
+image::Snipaste_2026-10-16_13-39-06.png[role="thumb"]
+--
+
+g_i2c_master0 用于读写 RGB 转 HDMI 输出的芯片 TFP410 的寄存器。g_lcdc_tfp410 配置 GLCDC 如何输出 RGB 格式的信号。
+
+=== 驱动文件
+
+与屏幕有关的驱动文件位于 `src/lcd` 文件夹下。屏幕的使用较为简单，配置逻辑与 FSP 对外设的配置逻辑类似：
+
+* 定义控制结构体和配置结构体变量：
+
+[source,c,subs="verbatim,attributes"]
+----
+static LCD_DeviceType s_lcd_tfp410;
+static LCD_ConfigType s_tfp410_cfg;
+----
+
+* 填写配置结构体的字段，然后调用初始化
+
+[source,c,subs="verbatim,attributes"]
+----
+void hal_entry(void)
+{
+    ...
+    s_tfp410_cfg.model = LCD_MODEL_TFP410PAPR;
+    s_tfp410_cfg.peri_1 = &g_lcdc_tfp410;
+    s_tfp410_cfg.peri_model_1 = LCD_PERI_GLCDC;
+    s_tfp410_cfg.peri_2 = NULL;
+    s_tfp410_cfg.peri_model_2 = LCD_PERI_UNUSED;
+    s_tfp410_cfg.iicWrite = tfp410IicWrite;
+    s_tfp410_cfg.iicRead = tfp410IicRead;
+    if (LCD_Initialize(&s_lcd_tfp410, &s_tfp410_cfg) == FSP_SUCCESS) {
+        TestLCD(&s_lcd_tfp410);
+    }
+    ...
+}
+----
