@@ -19,6 +19,17 @@
 #define ST7796U_INTERFACE_4SPI              0x07
 #define ST7796U_INTERFACE_RGB               0x10
 
+/**
+ * @def		__ST7796U_INTERFACE
+ * @brief	Select ST7796U interface
+ * @details	Options
+ * 			ST7796U_INTERFACE_MIPI
+ * 			ST7796U_INTERFACE_4SPI
+ * 				Due to the use of MISO in the PCB design to control RCX,
+ * 				So even if the module is set to the 4SPI mode, it can't read back data
+ * 			ST7796U_INTERFACE_RGB
+ * 				It still need SPI interface to config screen
+ */
 #ifndef __ST7796U_INTERFACE
 #define __ST7796U_INTERFACE     ST7796U_INTERFACE_MIPI
 #endif
@@ -29,6 +40,10 @@
 
 #ifndef ST7796U_PIN_RESET
 #define ST7796U_PIN_RESET		BSP_IO_PORT_00_PIN_13
+#endif
+
+#ifndef ST7796U_PIN_BACKLIGHT
+#define ST7796U_PIN_BACKLIGHT	BSP_IO_PORT_00_PIN_12
 #endif
 
 #if __ST7796U_DEBUG
@@ -42,6 +57,11 @@
 
 #include "r_sci_b_spi_cfg.h"
 
+/**
+ * @def		ST7796U_4SPI_EN_CACHE
+ * @brief	Whether to use caching
+ * @note	Only verified in it set 1
+ */
 #ifndef ST7796U_4SPI_EN_CACHE
 #define ST7796U_4SPI_EN_CACHE           1
 #endif
@@ -59,15 +79,13 @@
 
 #endif
 
-/* WS2 版删除了 MISO，将 P715 用于 DCX */
 #define ST7796U_SPI_INSTANCE	g_sci_spi4
 #define ST7796U_SPI_CALLBACK	SCI4_SPI_Callback
 #define ST7796U_SPI_HARD_CS		0
 #define ST7796U_PIN_SPI_CLK		BSP_IO_PORT_05_PIN_14
 #define ST7796U_PIN_SPI_MOSI	BSP_IO_PORT_07_PIN_14
-#define ST7796U_PIN_SPI_MISO	BSP_IO_PORT_07_PIN_15
-#define ST7796U_PIN_SPI_CS      BSP_IO_PORT_05_PIN_15
-#define ST7796U_PIN_DCX         BSP_IO_PORT_04_PIN_13
+#define ST7796U_PIN_SPI_CS      BSP_IO_PORT_07_PIN_13
+#define ST7796U_PIN_DCX         BSP_IO_PORT_07_PIN_15
 
 #elif __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
 
@@ -296,6 +314,17 @@ static void writeRegister(const uint8_t *reg, const uint8_t *val, uint32_t lengt
 #endif
 
 /*============================ PUBLIC FUNCTIONS ==============================*/
+/**
+ * @brief	Draw bitmap
+ * @param	device A lcd device pointer
+ * @param	x      X start position
+ * @param	y      Y start position
+ * @param	length Length of X-axis
+ * @param	width  Length of Y-axis
+ * @param	bitmap Bitmap pointer, must be RGB565 format and don't swap the high and low bytes
+ * @retval	0: Success
+ * 			1: x or y out of range
+ */
 uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t length, uint16_t width, const uint8_t *bitmap)
 {
 	if ((length == 0) || (width == 0)) {
@@ -328,9 +357,9 @@ uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t
     switch (device->color_format) {
     case COLOR_FORMAT_ARGB8888:
     case COLOR_FORMAT_RGB888:
-        p32_bg = &p32_bg[y * (device->length * device->length_dummy) + x];
+        p32_bg = &p32_bg[y * device->length + x];
         for (i = 0; i < width; i++) {
-            memcpy(p32_bg, p32_bitmap, length * 4);
+            memcpy(p32_bg, p32_bitmap, length);
             p32_bg = &p32_bg[device->length + device->length_dummy];
             p32_bitmap = &p32_bitmap[length];
         }
@@ -338,9 +367,9 @@ uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t
     case COLOR_FORMAT_ARGB1555:
     case COLOR_FORMAT_ARGB4444:
     case COLOR_FORMAT_RGB565:
-        p16_bg = &p16_bg[y * (device->length + device->length_dummy) + x];
+        p16_bg = &p16_bg[y * device->length + x];
         for (i = 0; i < width; i++) {
-            memcpy(p16_bg, p16_bitmap, length * 2);
+            memcpy(p16_bg, p16_bitmap, length);
             p16_bg = &p16_bg[device->length + device->length_dummy];
             p16_bitmap = &p16_bitmap[length];
         }
@@ -409,6 +438,16 @@ uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t
 	return 0;
 }
 
+/**
+ * @brief	Draw point
+ * @note	Only validate in RGB565 mode and SPI interface
+ * @param	device A lcd device pointer
+ * @param	x      X-axis position
+ * @param	y      Y-axis position
+ * @param	color  Color value
+ * @retval	0: Success
+ * 			1: x or y out of range
+ */
 uint32_t LCD_PortDrawPoint(LCD_Device *device, uint16_t x, uint16_t y, uint32_t color)
 {
 	if ((x >= device->length) || (y >= device->width)) {
@@ -459,6 +498,17 @@ uint32_t LCD_PortDrawPoint(LCD_Device *device, uint16_t x, uint16_t y, uint32_t 
 	return 0;
 }
 
+/**
+ * @brief	Draw a solid rectangle
+ * @param	device A lcd device pointer
+ * @param	x      X start position
+ * @param	y      Y start position
+ * @param	length Length of X-axis
+ * @param	width  Length of Y-axis
+ * @param	color  Color value, only RGB565 format
+ * @retval	0: Success or length or width is zero
+ * 			1: x or y out of range
+ */
 uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint16_t length, uint16_t width, uint32_t color)
 {
     if ((length == 0) || (width == 0)) {
@@ -611,6 +661,12 @@ uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint1
 	return 0;
 }
 
+/**
+ * @brief	Fill the entire screen with the specified color
+ * @param	device A lcd device pointer
+ * @param	color  Color value, only RGB565 format
+ * @retval	Always return 0
+ */
 uint32_t LCD_PortFillScreen(LCD_Device *device, uint32_t color)
 {
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
@@ -738,6 +794,14 @@ uint32_t LCD_PortFillScreen(LCD_Device *device, uint32_t color)
     return 0;
 }
 
+/**
+ * @brief	Init a lcd device
+ * @note	When __ST7796U_INTERFACE is ST7796U_INTERFACE_4SPI,
+ * 			must set device->orientation = SCREEN_ORIENTATION_VERTICAL first.
+ * 			Only this direction has been verified.
+ * @param	device A lcd device pointer
+ * @retval	Always return 0
+ */
 uint32_t LCD_PortInit(LCD_Device *device)
 {
     ioport_instance_ctrl_t pin_ctrl;
@@ -796,6 +860,7 @@ uint32_t LCD_PortInit(LCD_Device *device)
 #else
     pin_cfg_data[1].pin_cfg = (uint32_t)IOPORT_CFG_PORT_DIRECTION_OUTPUT | (uint32_t)IOPORT_CFG_PORT_OUTPUT_HIGH | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
 #endif
+    /* WS2 版删除了 MISO，将 P715 用于 DCX */
     /* LCD module D/CX pin */
     pin_cfg_data[2].pin = ST7796U_PIN_DCX;
     pin_cfg_data[2].pin_cfg = (uint32_t)IOPORT_CFG_PORT_DIRECTION_OUTPUT | (uint32_t)IOPORT_CFG_PORT_OUTPUT_HIGH | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
@@ -805,10 +870,7 @@ uint32_t LCD_PortInit(LCD_Device *device)
     /* SCI4 Simple SPI: MOSI */
     pin_cfg_data[4].pin = ST7796U_PIN_SPI_MOSI;
     pin_cfg_data[4].pin_cfg = (uint32_t)IOPORT_CFG_PERIPHERAL_PIN | (uint32_t)IOPORT_PERIPHERAL_SCI0_2_4_6_8 | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
-    /* SCI4 Simple SPI: MISO */
-    pin_cfg_data[5].pin = ST7796U_PIN_SPI_MISO;
-    pin_cfg_data[5].pin_cfg = (uint32_t)IOPORT_CFG_PERIPHERAL_PIN | (uint32_t)IOPORT_PERIPHERAL_SCI0_2_4_6_8 | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
-    pin_cfg.number_of_pins = 6;
+    pin_cfg.number_of_pins = 5;
     pin_cfg.p_pin_cfg_data = (ioport_pin_cfg_t const *)&pin_cfg_data;
     pin_cfg.p_extend = NULL;
     R_IOPORT_Open(&pin_ctrl, &pin_cfg);
@@ -909,6 +971,66 @@ uint32_t LCD_PortInit(LCD_Device *device)
     return 0;
 }
 
+/**
+ * @brief	Set backlight
+ * @note	In fact, it is achieved through the backlight chip AW9364.
+ * 			The SY7796U module does not have the function of adjusting the backlight by itself.
+ * @bug		When it is called multiple times, the brightness of the backlight will be incorrect.
+ * @param	device A lcd device point, can accept NULL because it is not actually used.
+ * @param	bl     Range 0-16
+ * @retval	Always return 0
+ */
+uint32_t LCD_PortSetBacklight(LCD_Device *device, uint8_t bl)
+{
+	uint8_t need_send = 0;
+
+	(void)device;
+
+#if __ST7796U_DEBUG
+	LOG_D(__FUNCTION__, "Original bl: %u", bl);
+#endif
+
+	if (bl > 16) {
+		bl = bl % 16;
+	}
+
+	if (bl == 0) {
+		R_BSP_PinAccessEnable();
+		R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_LOW);
+		R_BSP_PinAccessDisable();
+	}
+	else {
+		need_send = 17 - bl;
+	#if __ST7796U_DEBUG
+		LOG_D(__FUNCTION__, "need_send: %u", need_send);
+	#endif
+
+		R_BSP_PinAccessEnable();
+		R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_LOW);
+		R_BSP_SoftwareDelay(30, BSP_DELAY_UNITS_MICROSECONDS);
+		R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_HIGH);
+		R_BSP_SoftwareDelay(30, BSP_DELAY_UNITS_MICROSECONDS);
+		for (uint8_t i = 1; i < need_send; i++) {
+			R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_LOW);
+			R_BSP_SoftwareDelay(1, BSP_DELAY_UNITS_MICROSECONDS);
+			R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_HIGH);
+			R_BSP_SoftwareDelay(1, BSP_DELAY_UNITS_MICROSECONDS);
+		}
+		R_BSP_SoftwareDelay(3, BSP_DELAY_UNITS_MILLISECONDS);
+		R_BSP_PinWrite(ST7796U_PIN_BACKLIGHT, BSP_IO_LEVEL_HIGH);
+		R_BSP_PinAccessDisable();
+	}
+
+	return 0;
+}
+
+/**
+ * @brief	Set screen orientation
+ * @note	Not yet verified. Don't call this function
+ * @param	device      A lcd device pointer
+ * @param	orientation New orientation
+ * @return	Always return 0
+ */
 uint32_t LCD_PortSetOrientation(LCD_Device *device, LCD_ScreenOrientation orientation)
 {
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI

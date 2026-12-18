@@ -7,9 +7,6 @@
 #include "lcd.h"
 #include "r_sci_b_spi_cfg.h"
 
-#include "perf_counter/perf_counter.h"
-#include "utils/log.h"
-
 /*============================ MACROS ========================================*/
 
 #define ST7796U_INTERFACE_8080_18BIT        0x00
@@ -21,13 +18,24 @@
 #define ST7796U_INTERFACE_4SPI              0x07
 #define ST7796U_INTERFACE_RGB               0x10
 
-#define UNLIKE_RETURN(v, t, msg, ...) do { if (v != t) { LOG_E(__FUNCTION__, msg, ##__VA_ARGS__); return; } } while(0)
-
 #ifndef __ST7796U_INTERFACE
-#define __ST7796U_INTERFACE                 ST7796U_INTERFACE_MIPI
+#define __ST7796U_INTERFACE     ST7796U_INTERFACE_MIPI
 #endif
 
-#define ST7796U_PIN_RESET		BSP_IO_PORT_13_PIN_07
+#ifndef __ST7796U_DEBUG
+#define __ST7796U_DEBUG			0
+#endif
+
+#ifndef ST7796U_PIN_RESET
+#define ST7796U_PIN_RESET		BSP_IO_PORT_00_PIN_13
+#endif
+
+#if __ST7796U_DEBUG
+#include "utils/log.h"
+#define UNLIKE_RETURN(v, t, msg, ...) if (v != t) { LOG_E(__FUNCTION__, msg, ##__VA_ARGS__); return; }
+#else
+#define UNLIKE_RETURN(v, t, msg, ...) if (v != t) { return; }
+#endif
 
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_4SPI
 
@@ -283,7 +291,9 @@ uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t
         return 0;
     }
 	if ((x >= device->width) || (y >= device->high)) {
+	#if __ST7796U_DEBUG
 		LOG_W(__FUNCTION__, "[%u, %u] out of range", x, y);
+	#endif
 		return 1;
 	}
 	if ((x + length) > device->width) {
@@ -293,7 +303,9 @@ uint32_t LCD_PortDrawBitmap(LCD_Device *device, uint16_t x, uint16_t y, uint16_t
 		width = device->high - y;
 	}
 
+#if __ST7796U_DEBUG
 	LOG_D(__FUNCTION__, "x = %u, y = %u, length = %u, width = %u", x, y, length, width);
+#endif
 
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
 	(void)device;
@@ -415,11 +427,15 @@ uint32_t LCD_PortDrawPoint(LCD_Device *device, uint16_t x, uint16_t y, uint32_t 
 uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint16_t length, uint16_t width, uint32_t color)
 {
     if ((length == 0) || (width == 0)) {
+	#if __ST7796U_DEBUG
     	LOG_W(__FUNCTION__, "Value chacke failed: length = %u, width = %u", length, width);
+	#endif
         return 0;
     }
 	if ((x >= device->width) || (y >= device->high)) {
+	#if __ST7796U_DEBUG
 		LOG_W(__FUNCTION__, "Value chacke failed: x = %u, y = %u", x, y);
+	#endif
 		return 1;
 	}
 	if ((x + length) > device->width) {
@@ -429,7 +445,9 @@ uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint1
 		width = device->high - y;
 	}
 
+#if __ST7796U_DEBUG
 	LOG_D(__FUNCTION__, "x = %u, y = %u, length = %u, width = %u, color = 0x%04X", x, y, length, width, color);
+#endif
 
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
 	(void)device;
@@ -495,7 +513,6 @@ uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint1
     }
 
 #else
-	uint8_t wlen;
 	uint8_t data_write[4];
 	uint16_t i, j;
 
@@ -503,12 +520,10 @@ uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint1
 	uint16_t y_end = y + width;
 
 	if (device->color_format == COLOR_FORMAT_RGB565) {
-		wlen = 2;
 		data_write[0] = (uint8_t)(color >> 8);
 		data_write[1] = (uint8_t)color;
 	}
 	else {
-		wlen = 4;
 		data_write[0] = (uint8_t)(color >> 24);
 		data_write[1] = (uint8_t)(color >> 16);
 		data_write[2] = (uint8_t)(color >> 8);
@@ -531,7 +546,9 @@ uint32_t LCD_PortFillRectangle(LCD_Device *device, uint16_t x, uint16_t y, uint1
 
 #endif
 
+#if __ST7796U_DEBUG
 	LOG_D(__FUNCTION__, "End");
+#endif
 
 	return 0;
 }
@@ -560,10 +577,12 @@ uint32_t LCD_PortFillScreen(LCD_Device *device, uint32_t color)
     	column_end = device->width + 0x31;
     }
 
+#if __ST7796U_DEBUG
     LOG_D(__FUNCTION__, "row_start: %d", row_start);
     LOG_D(__FUNCTION__, "row_end: %d", row_end);
     LOG_D(__FUNCTION__, "column_start: %d", column_start);
     LOG_D(__FUNCTION__, "column_end: %d", column_end);
+#endif
 
     waitTransferDone(DEFAULT_TIMEOUT);
     if (device->color_format == COLOR_FORMAT_RGB565) {
@@ -571,20 +590,26 @@ uint32_t LCD_PortFillScreen(LCD_Device *device, uint32_t color)
         data_write[1] = (uint8_t)column_start;
         data_write[2] = (column_end - 1) >> 8;
         data_write[3] = (column_end - 1) & 0xFF;
+    #if __ST7796U_DEBUG
         LOG_D(__FUNCTION__, "Set CASET");
+	#endif
         writeRegister(&sc_cmd_caset, data_write, 4);
         waitTransferDone(DEFAULT_TIMEOUT);
         data_write[0] = row_start >> 8;
         data_write[1] = (uint8_t)row_start;
         data_write[2] = (row_end - 1) >> 8;
         data_write[3] = (row_end - 1) & 0xFF;
+    #if __ST7796U_DEBUG
         LOG_D(__FUNCTION__, "Set RASET");
+    #endif
         writeRegister(&sc_cmd_raset, data_write, 4);
         waitTransferDone(DEFAULT_TIMEOUT);
         writeRegister(&sc_cmd_ramwr, NULL, 0);
         waitTransferDone(DEFAULT_TIMEOUT);
 
+    #if __ST7796U_DEBUG
         LOG_D(__FUNCTION__, "Fill Start");
+    #endif
     #if ST7796U_4SPI_EN_CACHE
         data_write[0] = (uint8_t)(color >> 8);
         data_write[1] = (uint8_t)color;
@@ -625,7 +650,10 @@ uint32_t LCD_PortFillScreen(LCD_Device *device, uint32_t color)
     #endif
     }
 
+#if __ST7796U_DEBUG
     LOG_D(__FUNCTION__, "Fill Done");
+#endif
+
 #endif
 
     return 0;
@@ -636,7 +664,6 @@ uint32_t LCD_PortInit(LCD_Device *device)
     ioport_instance_ctrl_t pin_ctrl;
     ioport_pin_cfg_t pin_cfg_data[6];
     ioport_cfg_t pin_cfg;
-    int64_t time_start, time_end;
     size_t i, len_init_table;
 
 #if __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
@@ -665,7 +692,9 @@ uint32_t LCD_PortInit(LCD_Device *device)
         s_mipi_tx_done = 0;
         err = R_MIPI_DSI_Command(g_mipi_dsi0.p_ctrl, &msg);
         if (err != FSP_SUCCESS) {
+        #if __ST7796U_DEBUG
             LOG_E(__FUNCTION__, "MIPI_DSI_Command error: 0x%X", err);
+        #endif
         }
         while (s_mipi_tx_done == 0) {
         #ifdef __OPTIMIZE__
@@ -699,25 +728,35 @@ uint32_t LCD_PortInit(LCD_Device *device)
     pin_cfg_data[4].pin_cfg = (uint32_t)IOPORT_CFG_PERIPHERAL_PIN | (uint32_t)IOPORT_PERIPHERAL_SCI0_2_4_6_8 | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
     /* SCI4 Simple SPI: MISO */
     pin_cfg_data[5].pin = ST7796U_PIN_SPI_MISO;
-    pin_cfg_data[5].pin_cfg = (uint32_t)IOPORT_CFG_NMOS_ENABLE;
+    pin_cfg_data[5].pin_cfg = (uint32_t)IOPORT_CFG_PERIPHERAL_PIN | (uint32_t)IOPORT_PERIPHERAL_SCI0_2_4_6_8 | (uint32_t)IOPORT_CFG_DRIVE_HIGH;
     pin_cfg.number_of_pins = 6;
     pin_cfg.p_pin_cfg_data = (ioport_pin_cfg_t const *)&pin_cfg_data;
     pin_cfg.p_extend = NULL;
     R_IOPORT_Open(&pin_ctrl, &pin_cfg);
     R_SCI_B_SPI_Open(ST7796U_SPI_INSTANCE.p_ctrl, ST7796U_SPI_INSTANCE.p_cfg);
+#if ST7796U_SPI_HARD_CS
+    sci_b_spi_instance_ctrl_t *p_ctrl = (sci_b_spi_instance_ctrl_t *)ST7796U_SPI_INSTANCE.p_ctrl;
+    p_ctrl->p_reg->CCR0_b.SSE = 1;
+#endif
 
     /* Init sequence */
+#if __ST7796U_DEBUG
     LOG_D(__FUNCTION__, "HardReset");
+#endif
     hardReset();
     len_init_table = sizeof(sc_lcd_setting_table) / sizeof(sc_lcd_setting_table[0]);
+#if __ST7796U_DEBUG
     LOG_D(__FUNCTION__, "Send init squence");
+#endif
     for (i = 0; i < len_init_table; i++) {
         if (sc_lcd_setting_table[i].cmd == NULL) {
+        #if __ST7796U_DEBUG
             LOG_D(__FUNCTION__, "Delay %u ms", sc_lcd_setting_table[i].length);
+        #endif
             R_BSP_SoftwareDelay(sc_lcd_setting_table[i].length, BSP_DELAY_UNITS_MILLISECONDS);
         }
         else {
-        #if LOG_CFG_LEVEL == LOG_LEVEL_DEBUG
+        #if __ST7796U_DEBUG
             LOG_SetAutoEndl(0);
             LOG_D(__FUNCTION__, "Write cmd: 0x%02X", *sc_lcd_setting_table[i].cmd);
             if (sc_lcd_setting_table[i].length) {
@@ -736,9 +775,11 @@ uint32_t LCD_PortInit(LCD_Device *device)
     R_BSP_SoftwareDelay(10, BSP_DELAY_UNITS_MILLISECONDS);
     readRegister(&sc_cmd_rddid, data_read, 4);
     waitTransferDone(DEFAULT_TIMEOUT);
+#if __ST7796U_DEBUG
     LOG_D(__FUNCTION__, "ID1: 0x%02X, ID2: 0x%02X, ID3: 0x%02X", data_read[1], data_read[2], data_read[3]);
+#endif
     readRegister(&sc_cmd_rddst, data_read, 5);
-#if LOG_CFG_LEVEL == LOG_LEVEL_DEBUG
+#if __ST7796U_DEBUG
     LOG_SetAutoEndl(0);
     LOG_D(__FUNCTION__, "Display status:");
     for (i = 1; i < 5; i++) {
@@ -772,12 +813,9 @@ uint32_t LCD_PortInit(LCD_Device *device)
     	LCD_PortSetOrientation(device, device->orientation);
     }
 
-    time_start = get_system_ms();
     LCD_PortFillScreen(device, 0xFFFF);
     waitTransferDone(DEFAULT_TIMEOUT * 2);
-    time_end = get_system_ms();
-    LOG_I(__FUNCTION__, "Fill screen spend %lld ms", time_end - time_start);
-    /* Don't know why doesn't the above statement work. On RA8P1, it works */
+    /* Don't know why doesn't the above statement work in RA8T2. */
     LCD_PortFillScreen(device, 0xFFFF);
 
     return 0;
@@ -791,7 +829,9 @@ uint32_t LCD_PortSetOrientation(LCD_Device *device, LCD_ScreenOrientation orient
 #elif __ST7796U_INTERFACE == ST7796U_INTERFACE_4SPI
 	uint8_t data_write[4];
 
+#if __ST7796U_DEBUG
 	LOG_D(__FUNCTION__, "Change orientation to %d", orientation);
+#endif
 	waitTransferDone(DEFAULT_TIMEOUT);
 	if (orientation == SCREEN_ORIENTATION_HORIZONTAL) {
 		data_write[0] = 0x28;
@@ -1139,10 +1179,14 @@ void ST7796U_SPI_CALLBACK(spi_callback_args_t *p_args)
     }
     else {
         if (p_args->event == SPI_EVENT_TRANSFER_ABORTED) {
+        #if __ST7796U_DEBUG
             LOG_W(__FUNCTION__, "Abort");
+        #endif
         }
         else {
+        #if __ST7796U_DEBUG
             LOG_E(__FUNCTION__, "Event: %d", p_args->event);
+        #endif
         }
     }
 }

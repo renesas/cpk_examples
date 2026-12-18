@@ -79,20 +79,19 @@
 
 #endif
 
-/* WS2 版删除了 MISO，将 P715 用于 DCX */
 #define ST7796U_SPI_INSTANCE	g_sci_spi4
 #define ST7796U_SPI_CALLBACK	SCI4_SPI_Callback
 #define ST7796U_SPI_HARD_CS		0
 #define ST7796U_PIN_SPI_CLK		BSP_IO_PORT_05_PIN_14
 #define ST7796U_PIN_SPI_MOSI	BSP_IO_PORT_07_PIN_14
-#define ST7796U_PIN_SPI_CS      BSP_IO_PORT_05_PIN_15
+#define ST7796U_PIN_SPI_CS      BSP_IO_PORT_07_PIN_13
 #define ST7796U_PIN_DCX         BSP_IO_PORT_07_PIN_15
 
 #elif __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
 
-#define ST7796U_GLCDC_INSTANCE  g_lcdc_st7796u_mipi
+#define ST7796U_GLCDC_INSTANCE  g_lcdc
 #define ST7796U_GLCDC_CALLBACK  GLCDC_Callback
-#define ST7796U_MIPI_INSTANCE   g_mipi_dsi_st7796u
+#define ST7796U_MIPI_INSTANCE   g_mipi_dsi0
 #define ST7796U_MIPI_CALLBACK   MIPI_DSI_Callback
 
 #endif /* #if __ST7796U_INTERFACE == ST7796U_INTERFACE_4SPI */
@@ -955,7 +954,7 @@ uint32_t LCD_PortInit(LCD_Device *device)
     device->length_dummy = 0;
 #elif __ST7796U_INTERFACE == ST7796U_INTERFACE_MIPI
     device->width_dummy = 0;
-    device->length_dummy = 2;
+    device->length_dummy = 34;
 #endif
     /* sc_lcd_setting_table sets screen oritation to vertical */
     if (device->orientation != SCREEN_ORIENTATION_VERTICAL) {
