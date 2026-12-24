@@ -54,6 +54,7 @@
 #define    CP_OVERSPEED_LIMIT_RPM  (4500)                  /* Over speed limit [rpm] (mechanical) */
 #define    CP_OL_ID_REF            (1.0f)                  /* Id reference when low speed [A] */
 #endif
+#if 1
 #define     CP_CURRENT_OMEGA            (300.0f)      /* natural frequency for current loop */
 #define     CP_CURRENT_ZETA             (1.0f)        /* damping ratio for current loop */
 #define     CP_SPEED_OMEGA              (12.0f)//(30.0f)       /* natural frequency for speed loop */
@@ -68,5 +69,5 @@
 #define    CP_MAX_SPEED_RPM        (4194.439f)             /* Maximun speed[rpm] (mechanical) */
 #define    CP_OVERSPEED_LIMIT_RPM      (6291.659f)             /* Over speed limit [rpm] (mechanical) */
 #define    CP_OL_ID_REF            (1.861612f)             /* Id reference when low speed [A] */
-
+#endif
 #endif /* R_MTR_CONTROL_PARAMETER_H */

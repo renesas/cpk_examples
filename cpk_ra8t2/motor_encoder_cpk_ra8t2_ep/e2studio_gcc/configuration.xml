@@ -815,17 +815,17 @@
       <property id="module.middleware.motor_speed.fluxweakening" value="module.middleware.motor_speed.fluxweakening.disable"/>
       <property id="module.middleware.motor_speed.less_switch" value="module.middleware.motor_speed.less_switch.disable"/>
       <property id="module.middleware.motor_speed.observer" value="module.middleware.motor_speed.observer.enable"/>
-      <property id="module.middleware.motor_speed.observer_select" value="module.middleware.motor_speed.observer_select.normal"/>
+      <property id="module.middleware.motor_speed.observer_select" value="module.middleware.motor_speed.observer_select.disturbance"/>
       <property id="module.middleware.motor_speed.ctrl_method" value="module.middleware.motor_speed.ctrl_method.pid"/>
       <property id="module.middleware.motor_speed.control_type" value="module.middleware.motor_speed.control_type.sensorless"/>
       <property id="module.middleware.motor_speed.f4_ol_id_up_step" value="1.0"/>
       <property id="module.middleware.motor_speed.f4_ol_id_down_step" value="0.3"/>
       <property id="module.middleware.motor_speed.f4_ol_iq_down_step_ratio" value="1.0"/>
       <property id="module.middleware.motor_speed.f4_ol_id_ref" value="1.0"/>
-      <property id="module.middleware.motor_speed.f4_id_down_speed_rad" value="600.0"/>
-      <property id="module.middleware.motor_speed.f4_id_up_speed_rad" value="500.0"/>
+      <property id="module.middleware.motor_speed.f4_id_down_speed_rad" value="600"/>
+      <property id="module.middleware.motor_speed.f4_id_up_speed_rad" value="500"/>
       <property id="module.middleware.motor_speed.f4_opl2less_sw_time" value="0.025"/>
-      <property id="module.middleware.motor_speed.f4_switch_phase_err_rad" value="10.0"/>
+      <property id="module.middleware.motor_speed.f4_switch_phase_err_rad" value="10"/>
       <property id="module.middleware.motor_speed.f_speed_omega" value="3.0"/>
       <property id="module.middleware.motor_speed.f_speed_zeta" value="1.0"/>
       <property id="module.middleware.motor_speed.f_ed_hpf_omega" value="2.5"/>
@@ -1860,7 +1860,7 @@
     </context>
     <config id="config.middleware.motor_sense_encoder">
       <property id="config.middleware.motor_sense_encoder.param_checking_enable" value="config.middleware.motor_sense_encoder.param_checking_enable.bsp"/>
-      <property id="config.middleware.motor_sense_encoder.support_hall" value="config.middleware.motor_sense_encoder.support_hall.support"/>
+      <property id="config.middleware.motor_sense_encoder.support_hall" value="config.middleware.motor_sense_encoder.support_hall.unsupport"/>
     </config>
     <config id="config.driver.gpt_three_phase">
       <property id="config.driver.gpt_three_phase.param_checking_enable" value="config.driver.gpt_three_phase.param_checking_enable.bsp"/>
@@ -2386,7 +2386,7 @@
       <configSetting altId="pd06.gpio_mode.gpio_mode_peripheral" configurationId="pd06.gpio_mode"/>
       <configSetting altId="pd07.sdhi0.sd0cd" configurationId="pd07"/>
       <configSetting altId="pd07.gpio_mode.gpio_mode_peripheral" configurationId="pd07.gpio_mode"/>
-      <configSetting altId="sci1.mode.asynchronousuart.free" configurationId="sci1.mode"/>
+      <configSetting altId="sci1.mode.custom.free" configurationId="sci1.mode"/>
       <configSetting altId="sci1.rxd1.p706" configurationId="sci1.rxd1"/>
       <configSetting altId="sci1.txd1.p707" configurationId="sci1.txd1"/>
       <configSetting altId="sci2.de2.pa05" configurationId="sci2.de2"/>
